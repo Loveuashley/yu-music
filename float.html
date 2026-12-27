@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>桌面歌词</title><style>html,body{margin:0;height:100%;background:transparent;overflow:hidden}#h{position:fixed;inset:0}#msg:not(:empty){position:fixed;bottom:4px;left:50%;transform:translateX(-50%);color:white;background:#222e;font:14px system-ui;padding:6px;border-radius:8px;pointer-events:none}</style></head>
+<body><div id="h"></div><div id="msg" role="status"></div>
+<script src="queue.js"></script><script src="mock.js"></script><script src="api.js"></script><script src="scenes.js"></script><script src="icons.js"></script><script src="float.js"></script>
+<script>
+(() => {
+  const D = window.desktop;
+  if (!D) return;
+  const f = FloatLyrics.mount(document.getElementById('h'), {
+    native: true, onClose: D.close, onLock: D.lock, onSize: D.size,
+    cmd: async c => {
+      try { await httpApi.post('/player/' + c); }
+      catch (err) {
+        const msg = document.getElementById('msg');
+        msg.textContent = err.message;
+        clearTimeout(msg.timer);
+        msg.timer = setTimeout(() => msg.textContent = '', 2400);
+      }
+    }
+  });
+  D.onLyrics(f.set);
+  D.onLyricHover(f.hover);
+})();
+</script></body></html>

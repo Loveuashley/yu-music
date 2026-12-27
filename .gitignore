@@ -1,0 +1,23 @@
+# 只跟踪播放器源码、打包脚本和经过检查的公开资料
+/data/
+/备份/
+/发布/
+/B站宣传片/
+/给GPT的后端说明.md
+/红心歌单检查结果.txt
+/示例后端.js
+/check.js
+node_modules/
+*.session*
+*.jsonl
+*.log
+*.tmp
+*.zip
+*.pem
+*.pfx
+*.key
+.env*
+.npmrc
+*.lnk
+Thumbs.db
+.DS_Store

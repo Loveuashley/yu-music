@@ -1,0 +1,10 @@
+{
+  "name": "gejishou-player",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@neteasecloudmusicapienhanced/api": "4.42.0"
+  }
+}
