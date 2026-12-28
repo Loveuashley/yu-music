@@ -82,12 +82,6 @@ function openLyric() {
     notifyLyric();
     win.showInactive();
   });
-  win.on('will-move', (event, bounds) => {
-    const fit = fitLyric(bounds);
-    if (fit.x === bounds.x && fit.y === bounds.y) return;
-    event.preventDefault();
-    win.setBounds(fit);
-  });
   win.on('moved', keepVisible);
   screen.on('display-removed', keepVisible);
   screen.on('display-metrics-changed', keepVisible);
@@ -112,19 +106,34 @@ ipcMain.handle('lyric:toggle', e => {
   openLyric(); return true;
 });
 ipcMain.on('lyric:frame', (e, frame) => {
-  if (e.sender === main?.webContents) lyric?.webContents.send('lyric:frame', frame);
+  if (lyric && !lyric.isDestroyed() && main && !main.isDestroyed() && e.sender === main.webContents)
+    lyric.webContents.send('lyric:frame', frame);
 });
 ipcMain.on('lyric:close', fromLyric(() => lyric.close()));
+ipcMain.on('lyric:settings', fromLyric(() => {
+  if (!main || main.isDestroyed()) return;
+  if (main.isMinimized()) main.restore();
+  main.show();
+  main.focus();
+  main.webContents.send('lyric:settings');
+}));
+// 不进入 Windows 标题栏拖动流程，避免贴到屏幕上沿触发最大化。
+ipcMain.on('lyric:move', fromLyric((x, y) => {
+  if (locked || !Number.isFinite(x) || !Number.isFinite(y)) return;
+  const b = lyric.getBounds();
+  const pos = fitLyric({ ...b, x: Math.round(x), y: Math.round(y) });
+  if (pos.x !== b.x || pos.y !== b.y) lyric.setPosition(pos.x, pos.y);
+}));
 ipcMain.on('lyric:lock', fromLyric(() => {
   locked = true;
   lyric.setIgnoreMouseEvents(true);
   notifyLyric();
 }));
-ipcMain.on('lyric:size', fromLyric((width, height) => {
+ipcMain.on('lyric:size', fromLyric((width, height, grip, line) => {
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || width > 2000 || height < 1 || height > 1000) return;
   const b = lyric.getBounds(), a = screen.getDisplayMatching(b).workArea;
-  const x = !lyric.isVisible() && width > 420 ? a.x + (a.width - width) / 2 : b.x + (b.width - width) / 2;
-  lyric.setBounds(fitLyric({ width, height, x, y: b.y + b.height - height }, a));
+  const x = !lyric.isVisible() && line ? a.x + (a.width - width) / 2 : b.x + (b.width - width) / 2;
+  lyric.setBounds(fitLyric({ width, height, x: grip ? b.x : x, y: grip ? b.y : b.y + b.height - height }, a));
 }));
 const only = app.requestSingleInstanceLock();
 if (!only) app.quit();

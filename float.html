@@ -7,7 +7,7 @@
   const D = window.desktop;
   if (!D) return;
   const f = FloatLyrics.mount(document.getElementById('h'), {
-    native: true, onClose: D.close, onLock: D.lock, onSize: D.size,
+    native: true, onClose: D.close, onLock: D.lock, onSize: D.size, onMove: D.move, onSettings: D.settings,
     cmd: async c => {
       try { await httpApi.post('/player/' + c); }
       catch (err) {
@@ -20,5 +20,6 @@
   });
   D.onLyrics(f.set);
   D.onLyricHover(f.hover);
+  addEventListener('storage', e => { if (e.key === 'gjs.f.' + f.mode()) f.refresh(); });
 })();
 </script></body></html>

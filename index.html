@@ -254,6 +254,28 @@ dialog input{width:100%;height:46px;margin-top:14px;border:0;border-radius:10px;
 #scs svg{width:100%;height:100%;stroke:none;stroke-width:1;stroke-linecap:butt;stroke-linejoin:miter}
 #scs [aria-pressed=true]{outline:3px solid var(--ink)}
 #qr{display:block;width:210px;height:210px;margin:18px auto 0;border-radius:10px;background:#fff}
+#lyrpop #lyricStyle::after{content:"›";border:0;font-size:22px;line-height:16px;text-align:center;color:var(--soft)}
+#styleDlg{width:min(458px,calc(100vw - 24px));padding:22px 26px}
+#styleDlg header{padding:0;height:auto;justify-content:space-between}
+#styleReset{font-size:14px;color:var(--soft);min-height:32px;padding:0 6px}
+#styleReset:hover{background:var(--line)}
+#styleTabs{display:flex;gap:3px;background:var(--line);border-radius:12px;padding:4px;margin:16px 0 12px}
+#styleTabs button{flex:1;min-height:34px;font-weight:600;font-size:15px}
+#styleTabs [aria-pressed=true]{background:var(--card);box-shadow:0 1px 4px #0001}
+#styleDemo{height:158px;position:relative;border-radius:12px;overflow:hidden;isolation:isolate;display:grid;place-items:center;background:var(--bg);margin-bottom:14px;pointer-events:none}
+#styleDemo .art{position:absolute;inset:0;z-index:-1}
+#styleDemo .art svg{width:100%;height:100%;stroke:none;stroke-width:1;stroke-linecap:butt;stroke-linejoin:miter}
+#styleDemo[data-mode=card] .art{filter:brightness(.72) blur(5px);transform:scale(1.08)}
+#styleSample{position:absolute;left:50%;top:50%;translate:-50% -50%}
+#styleDemo[data-mode=line] #styleSample{margin-top:-17px}
+#styleDemo[data-mode=card] #styleSample{filter:drop-shadow(0 4px 9px #00162930);border-radius:14px}
+#styleDlg label{display:grid;grid-template-columns:78px 1fr 66px;align-items:center;gap:10px;min-height:44px;font-size:15px}
+#styleDlg output{text-align:right;font-size:14px;font-variant-numeric:tabular-nums;color:var(--soft)}
+#styleDlg input{padding:0;border:0;height:32px}
+#styleFace{grid-column:2/-1;border-radius:9px;border:1px solid var(--line);padding:6px 10px;font:inherit;background:var(--card);color:var(--ink)}
+#styleDlg .big{margin-top:12px}
+#styleNote{font-size:13px;margin:8px 0 0}
+@media(max-width:460px){#styleDlg{padding:16px}#styleDlg label{grid-template-columns:66px 1fr 60px;gap:6px}}
 #float{position:fixed;right:28px;top:84px;z-index:20;filter:drop-shadow(0 8px 18px #0003)}
 #demo{font-size:13px;margin-left:auto}
 @media(min-width:1240px) and (max-width:1360px){.modes button{gap:4px;padding:0 6px}}
@@ -282,12 +304,23 @@ dialog input{width:100%;height:46px;margin-top:14px;border:0;border-radius:10px;
     <div class="mid"><div class="ctl"><button data-do="prev" aria-label="上一首"></button><button data-do="toggle" class="go" aria-label="播放"></button><button data-do="next" aria-label="下一首"></button></div>
       <div class="bar"><span id="t0">0:00</span><input id="seek" type="range" min="0" max="100" step="1" value="0" aria-label="播放进度"><span id="t1"></span></div></div>
     <div class="side">
-      <div class="pop"><button class="tool" data-pop="lyrpop" aria-expanded="false"><i data-i="lyric"></i><span>歌词</span></button><div id="lyrpop" hidden><button id="desk" aria-pressed="false"><i data-i="desk"></i><span>桌面歌词</span></button><button id="tr" aria-pressed="true"><i data-i="tr"></i><span>显示翻译</span></button><button id="kana" aria-pressed="true"><i data-i="kana"></i><span>显示假名</span></button><button id="fix" aria-pressed="false"><i data-i="edit"></i><span>修改假名</span></button></div></div>
+      <div class="pop"><button class="tool" data-pop="lyrpop" aria-expanded="false"><i data-i="lyric"></i><span>歌词</span></button><div id="lyrpop" hidden><button id="desk" aria-pressed="false"><i data-i="desk"></i><span>桌面歌词</span></button><button id="lyricStyle"><i data-i="tune"></i><span>桌面歌词设置</span></button><button id="tr" aria-pressed="true"><i data-i="tr"></i><span>显示翻译</span></button><button id="kana" aria-pressed="true"><i data-i="kana"></i><span>显示假名</span></button><button id="fix" aria-pressed="false"><i data-i="edit"></i><span>修改假名</span></button></div></div>
       <div class="pop" id="qualbox" hidden><button class="tool" id="qual" data-pop="qualpop" aria-expanded="false" title="音质"><i data-i="wave"></i><span id="qn"></span></button><div id="qualpop" hidden></div></div>
       <label class="vol" title="音量"><span id="vi"><i data-i="vol2"></i></span><input id="vol" type="range" min="0" max="100" aria-label="音量"></label></div>
   </div>
   <div class="next"><div class="head"><p id="say" class="soft cut"></p><button id="set"><i data-i="tune"></i><span>调整间隔</span></button><button id="renew" class="tool" hidden><i data-i="refresh"></i>换一批</button><span id="demo" class="soft" hidden>示例歌曲，不出声</span></div><ol id="ribbon" aria-label="接下来"></ol></div>
 </footer>
+<dialog id="styleDlg" aria-labelledby="styleTitle">
+  <header><h2 id="styleTitle">桌面歌词设置</h2><button id="styleReset">恢复默认</button></header>
+  <div id="styleTabs" role="group" aria-label="设置哪种歌词"><button data-style="line">单行歌词</button><button data-style="card">小窗歌词</button></div>
+  <div id="styleDemo" aria-hidden="true" inert><div class="art"></div><div id="styleSample"></div></div>
+  <label>字体<select id="styleFace"></select></label>
+  <label>歌词字号<input type="range" id="styleFont" step="1"><output for="styleFont"></output></label>
+  <label>窗口宽度<input type="range" id="styleWidth" step="1"><output for="styleWidth"></output></label>
+  <label>不透明度<input type="range" id="styleOpacity" min="10" max="100" step="1"><output for="styleOpacity"></output></label>
+  <p class="soft" id="styleNote"></p>
+  <button class="big" id="styleDone">完成</button>
+</dialog>
 <dialog id="mixdlg" aria-labelledby="mixh"><h2 id="mixh">穿插播放</h2>
   <div class="row"><span>最少隔几首</span><div class="num"><button data-n="min,-1" aria-label="减少">−</button><b id="nmin"></b><button data-n="min,1" aria-label="增加">+</button></div></div>
   <div class="row"><span>最多隔几首</span><div class="num"><button data-n="max,-1" aria-label="减少">−</button><b id="nmax"></b><button data-n="max,1" aria-label="增加">+</button></div></div>

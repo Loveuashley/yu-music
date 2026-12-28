@@ -7,6 +7,35 @@ const context = { window: {} };
 vm.runInNewContext(readFileSync(require.resolve('./float'), 'utf8'), context);
 const { endTime } = context.window.FloatLyrics;
 
+test('两种桌面歌词独立保存，调整宽度不缩放字号，重置只影响当前样式', () => {
+  const { settings, save, sizeOf } = context.window.FloatLyrics;
+  context.localStorage = {};
+  assert.deepEqual([...sizeOf('line')], [920, 128]);
+  assert.deepEqual([...sizeOf('card')], [420, 236]);
+  save('line', { width: 680, font: 48, family: 'song', opacity: 65 });
+  save('card', { width: 470, font: 28, opacity: 50 });
+  assert.deepEqual([...sizeOf('line')], [680, 148]);
+  assert.equal(settings('line').family, 'song');
+  assert.equal(settings('line').opacity, 65);
+  save('line', { ...settings('line'), width: 360 });
+  assert.equal(settings('line').font, 48);
+  save('line', {});
+  assert.deepEqual([...sizeOf('line')], [920, 128]);
+  assert.equal(settings('card').opacity, 50);
+  assert.equal(settings('card').width, 470);
+});
+
+test('异常设置回到可用范围，不会把歌词调到不可见', () => {
+  const { settings } = context.window.FloatLyrics;
+  context.localStorage = { 'gjs.f.line': 'bad json' };
+  assert.equal(settings('line').font, 38);
+  const value = settings('card', { width: -1, font: 200, opacity: 0, family: 'invalid' });
+  assert.equal(value.font, 36);
+  assert.equal(value.width, 320);
+  assert.equal(value.opacity, 10);
+  assert.equal(value.family, 'auto');
+});
+
 function lyrics(lrc, yrc = '', tr = '') {
   return createSource(async () => ({ body: {
     lrc: { lyric: lrc }, yrc: { lyric: yrc }, tlyric: { lyric: tr }

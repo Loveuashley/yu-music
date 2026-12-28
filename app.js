@@ -309,22 +309,82 @@ window.desktop?.onLyricState?.(({ open, locked }) => {
   deskOn(open);
   $('desk').querySelector('span').textContent = locked ? '解锁桌面歌词' : '桌面歌词';
 });
+/* 两种桌面歌词各自保存外观。设置面板复用实际歌词组件作预览。 */
+let styleMode, sample;
+const controls = { font: $('styleFont'), width: $('styleWidth'), opacity: $('styleOpacity') };
+const face = $('styleFace'), styleDlg = $('styleDlg');
+for (const [key, title] of Object.entries(FloatLyrics.fonts)) face.add(new Option(title, key));
+
+function showStyle(value) {
+  const ranges = FloatLyrics.limits[styleMode];
+  face.value = value.family;
+  for (const [key, el] of Object.entries(controls)) {
+    if (ranges[key]) [el.min, el.max] = ranges[key];
+    el.value = value[key];
+    el.nextElementSibling.textContent = value[key] + (key === 'opacity' ? '%' : ' px');
+    el.style.setProperty('--v', (value[key] - el.min) * 100 / (el.max - el.min) + '%');
+  }
+  const [width, height] = FloatLyrics.sizeOf(styleMode, value);
+  const demo = $('styleDemo'), node = $('styleSample');
+  const scale = styleMode === 'card' ? Math.min((demo.clientWidth - 20) / width, (demo.clientHeight - 18) / height)
+    : Math.min(1, (demo.clientWidth - 16) / (4 * value.font + 20));
+  node.style.width = width + 'px';
+  node.style.height = height + 'px';
+  node.style.transform = 'scale(' + scale + ')';
+  sample.refresh(value);
+}
+function selectStyle(mode) {
+  styleMode = mode;
+  const card = mode === 'card', theme = scene === 'cover' ? 'sea' : scene;
+  $$('[data-style]').forEach(b => b.setAttribute('aria-pressed', b.dataset.style === mode));
+  $('styleDemo').dataset.mode = mode;
+  $('styleDemo').querySelector('.art').innerHTML = SCENES.art[theme]();
+  $('styleNote').textContent = card ? '小窗高度随宽度和字号调整。拖动右下角也能缩放。' : '字号保持不变，长句自动滚动。拖动右下角也能调整宽度。';
+  if (!sample) sample = FloatLyrics.mount($('styleSample'), { preview: mode });
+  else sample.changeMode(mode);
+  sample.set({ song: { id: 'sample', title: '海边的风', artist: '屿音乐' }, position: 0, until: 10, scene: theme,
+    line: { t: 0, parts: [[card ? '风吹过海面' : '海边的风']] }, next: { parts: [['远处的帆慢慢靠岸']] } });
+  showStyle(FloatLyrics.settings(mode));
+}
+function openStyle() {
+  closePops();
+  if (!styleDlg.open) styleDlg.showModal();
+  selectStyle(FloatLyrics.currentMode());
+}
+function applyStyle(value) {
+  const saved = FloatLyrics.save(styleMode, value);
+  if (floatApi?.mode() === styleMode) floatApi.refresh(saved);
+  showStyle(saved);
+}
+$('styleTabs').onclick = e => { if (e.target.dataset.style) selectStyle(e.target.dataset.style); };
+styleDlg.oninput = () => applyStyle({
+  family: face.value, font: +controls.font.value, width: +controls.width.value, opacity: +controls.opacity.value
+});
+$('styleReset').onclick = () => applyStyle({});
+$('styleDone').onclick = () => styleDlg.close();
+$('lyricStyle').onclick = openStyle;
+window.desktop?.onSettings?.(openStyle);
+addEventListener('storage', e => {
+  if (styleDlg.open && e.key === 'gjs.f.' + styleMode) showStyle(FloatLyrics.settings(styleMode));
+});
+addEventListener('resize', () => { if (styleDlg.open) showStyle(FloatLyrics.settings(styleMode)); });
 function closeFloat() { floatApi = null; $('float').hidden = true; const p = pip; pip = null; p?.close(); deskOn(false); }
 $('desk').onclick = async () => {
   if (window.desktop) return deskOn(await desktop.toggle());
   if (floatApi) return closeFloat();
   const cmd = c => post('/player/' + c);
   if (window.documentPictureInPicture && window.top === window) try {
-    let m = 'card'; try { m = localStorage['gjs.f.mode'] || m; } catch {}
-    pip = await documentPictureInPicture.requestWindow({ width: FloatLyrics.SIZE[m][0], height: FloatLyrics.SIZE[m][1] });
+    const [width, height] = FloatLyrics.sizeOf(FloatLyrics.currentMode());
+    pip = await documentPictureInPicture.requestWindow({ width, height });
     const h = pip.document.createElement('div'); h.style.cssText = 'position:fixed;inset:0'; pip.document.body.style.cssText = 'margin:0;background:' + SCENES.ink[scene][1]; pip.document.title = '桌面歌词'; pip.document.body.append(h);
-    floatApi = FloatLyrics.mount(h, { cmd, onClose: closeFloat }); pip.addEventListener('pagehide', closeFloat); return deskOn(true);
+    floatApi = FloatLyrics.mount(h, { cmd, onClose: closeFloat, onSettings: openStyle,
+      onSize: (w, h) => { try { pip?.resizeTo(w, h); } catch {} } }); pip.addEventListener('pagehide', closeFloat); return deskOn(true);
   } catch { pip = null; }
   const h = $('float'); h.hidden = false; h.style.cssText = '';
   const shadow = $('float').shadowRoot; if (shadow) { const n = h.cloneNode(false); h.replaceWith(n); }
   const box = $('float');
-  floatApi = FloatLyrics.mount(box, { cmd, onClose: closeFloat,
-    onSize: (w, y) => { box.style.width = Math.min(w, innerWidth - 24) + 'px'; box.style.height = y + 'px'; const b = box.getBoundingClientRect(); if (b.left < 0 || b.right > innerWidth) { box.style.right = 'auto'; box.style.left = Math.max(12, innerWidth - b.width - 28) + 'px'; } },
+  floatApi = FloatLyrics.mount(box, { cmd, onClose: closeFloat, onSettings: openStyle,
+    onSize: (w, y) => { box.style.width = Math.min(w, innerWidth - 24) + 'px'; box.style.height = y + 'px'; const b = box.getBoundingClientRect(); if (b.bottom > innerHeight) box.style.top = Math.max(0, innerHeight - y) + 'px'; if (b.left < 0 || b.right > innerWidth) { box.style.right = 'auto'; box.style.left = Math.max(12, innerWidth - b.width - 28) + 'px'; } },
     onDrag: (x, y) => { const b = box.getBoundingClientRect(); box.style.right = 'auto'; box.style.left = Math.max(0, Math.min(innerWidth - b.width, b.left + x)) + 'px'; box.style.top = Math.max(0, Math.min(innerHeight - b.height, b.top + y)) + 'px'; } });
   deskOn(true); toast('这是预览，可以拖。桌面版里它会浮在所有窗口上面');
 };

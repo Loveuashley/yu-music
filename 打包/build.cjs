@@ -65,7 +65,7 @@ for (const file of fs.readdirSync(path.join(root, 'vendor/kuromoji/dict'))) {
   if (/^[a-z_]+\.dat\.gz$/.test(file)) copy('vendor/kuromoji/dict/' + file, 'resources/app/vendor/kuromoji/dict/' + file);
 }
 write('resources/app/package.json', JSON.stringify({
-  name: 'yu-music-desktop', version: '1.1.1', main: 'desktop/main.js', private: true
+  name: 'yu-music-desktop', version: '1.1.2', main: 'desktop/main.js', private: true
 }, null, 2));
 // 独立的本机服务和 Electron 配置，避免与开发版共享账号、启动项或本地记录。
 adapt('server.js', 'server.js', [['8765', String(port)]]);
